@@ -6,10 +6,19 @@
 //   action    → closes the open story and opens an `action` story (action step, then a handler step
 //               when React named a handler). Exception: a `submit` right after a click, or the
 //               browser's click right after Enter in a field, joins that story (see isFollowUp).
-//   response  → the story holding its request, with the request's confidence, even if closed.
+//   response  → the story holding its request, with the request's confidence, even if closed;
+//               a response whose request is unknown goes to `background`.
 //   other     → the story of its actionId ('observed'), even if closed; else the open story
 //               ('probable' in an action story, 'observed' in a load or navigation story); else a
 //               navigation opens a `navigation` story; else the single `background` story.
+//
+// Staying open (so a page that polls cannot keep a story open for ever):
+//   - In an action story only the story's own events count: those carrying its action id, and the
+//     responses to those requests. "Probably related" events join while it is open but neither
+//     reset its settle clock nor hold it open while a request of theirs is pending.
+//   - A load or navigation story closes no later than MAX_OPEN_MS after it opened.
+//   - An event that would join the open story by timing alone first checks whether that story has
+//     already settled at the event's own time, so routing does not depend on when tick() ran.
 import type { Confidence, RawEvent } from '../../shared/events';
 import type { Step, StepKind, Story, Tag } from './types';
 
@@ -26,6 +35,9 @@ type ActionEvent = Extract<RawEvent, { type: 'action' }>;
 
 /** How close (ms) a submit must follow the click that caused it to count as the same action. */
 const FOLLOW_UP_MS = 100;
+
+/** The longest (ms) a load or navigation story stays open, whatever the page keeps doing. */
+const MAX_OPEN_MS = 10_000;
 
 const TAGS: Record<StepKind, Tag> = {
   action: 'you',
@@ -104,9 +116,9 @@ export function createEngine(opts?: { settleMs?: number; maxStories?: number }):
     for (const [id, entry] of byRequest) if (entry.story === story) byRequest.delete(id);
   }
 
-  /** At most maxStories stories; the oldest closed one goes first. */
+  /** At most maxStories listed stories (one with no steps yet is not listed); the oldest closed one goes first. */
   function dropOverflow(): void {
-    while (list.length > maxStories) {
+    while (list.filter((s) => s.items.length > 0).length > maxStories) {
       const index = list.findIndex((s) => !s.open);
       if (index < 0) return;
       forget(list[index]);
@@ -131,12 +143,15 @@ export function createEngine(opts?: { settleMs?: number; maxStories?: number }):
 
   function add(story: Internal, ev: RawEvent, confidence: Confidence, handler = false): void {
     story.items.push({ ev, confidence, seq: ++seq, handler });
-    if (ev.t > story.lastT) story.lastT = ev.t;
+    // In an action story, "probably related" events never keep the story open.
+    const counts = !(story.kind === 'action' && confidence === 'probable');
+    if (counts && ev.t > story.lastT) story.lastT = ev.t;
     if (story.kind === 'background') story.open = true;
     if (ev.type === 'request') {
-      story.pending.add(ev.requestId);
+      if (counts) story.pending.add(ev.requestId);
       byRequest.set(ev.requestId, { story, confidence });
     }
+    if (story.items.length === 1 && story.kind !== 'background') dropOverflow();
     if (ev.type === 'action') story.lastAction = ev;
     touch(story);
   }
@@ -173,10 +188,13 @@ export function createEngine(opts?: { settleMs?: number; maxStories?: number }):
         add(entry.story, ev, entry.confidence);
         return;
       }
+      add((background ??= newStory('background', ev.t)), ev, 'observed');
+      return;
     }
     let story: Internal | undefined;
     let confidence: Confidence;
     const owner = ev.actionId === null ? undefined : byAction.get(ev.actionId);
+    if (!owner && current && settled(current, ev.t)) closeCurrent();
     if (owner) {
       story = owner;
       confidence = 'observed';
@@ -190,7 +208,6 @@ export function createEngine(opts?: { settleMs?: number; maxStories?: number }):
       story = background ??= newStory('background', ev.t);
       confidence = 'observed';
     }
-    if (ev.type === 'response') story.pending.delete(ev.requestId);
     add(story, ev, confidence);
   }
 
@@ -211,6 +228,7 @@ export function createEngine(opts?: { settleMs?: number; maxStories?: number }):
   }
 
   function settled(story: Internal, now: number): boolean {
+    if ((story.kind === 'load' || story.kind === 'navigation') && now - story.startedAt >= MAX_OPEN_MS) return true;
     return story.pending.size === 0 && now - story.lastT >= settleMs;
   }
 

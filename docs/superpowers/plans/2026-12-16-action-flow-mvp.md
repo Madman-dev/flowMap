@@ -319,7 +319,11 @@ Model: Opus (implementer and verifier).
 - Any other event with `actionId` equal to a story's action id → that story, `confidence: 'observed'`, even if the story is closed.
 - A `response` → the story holding its `requestId`, with its request's confidence, even if the story is closed.
 - Any other event with `actionId === null`: if a story is open → that story, `confidence: 'probable'` in an `action` story and `'observed'` in a `load` or `navigation` story (what follows a page load belongs to it). If none is open: a `navigation` opens a `navigation` story; everything else goes to the single `background` story, which is always last in `stories()`.
-- A story closes on `tick(now)` when it has no request without a response and `now - lastEventT >= settleMs` (default 1500).
+- A story closes on `tick(now)` when it has no request without a response and `now - lastEventT >= settleMs` (default 1500). So that a page which polls cannot keep a story open for ever (added after Task 2's verification):
+  - in an `action` story only the story's own events count towards this: events carrying its action id and the responses to those requests. `probable` events join while the story is open but neither reset the clock nor hold it open;
+  - a `load` or `navigation` story closes no later than 10000 ms after it opened;
+  - an event that would join the open story by timing alone first checks whether that story has already settled at the event's own `t`, so routing does not depend on when `tick` ran;
+  - a `response` whose request is unknown goes to the `background` story.
 - Adjacent `redraw` events in one story merge into one step.
 - Tags: state → `data`; redraw → `page`; request, response → `network`; navigation → `page`; error → `code`.
 - `bad`: errors, and responses with `status >= 400` or a `failure`. `hasError` is true if any step is bad.

@@ -62,7 +62,9 @@ test('add-ok sequence → one action story: kinds action, handler, request, stat
   expect(story.hasError).toBe(false);
   expect(new Set(story.steps.map((s) => s.id)).size).toBe(story.steps.length);
 
-  const lastT = events[events.length - 1].t;
+  // The settle clock runs from the last event that carries the action id (the response), not from
+  // the "probably related" state and redraw after it.
+  const lastT = events[4].t;
   expect(story.open).toBe(true);
   engine.tick(lastT + 1499);
   expect(engine.stories()[0].open).toBe(true);
@@ -410,4 +412,87 @@ test('stories() returns the same array while nothing changed', () => {
   expect(engine.stories()).toBe(first);
   engine.tick(10_000);
   expect(engine.stories()).not.toBe(first);
+});
+
+// --- Pages that poll: events that are only "probably related" must not keep a story open. ---
+
+const ping = (id: number, t: number, requestId: string): RawEvent[] => [
+  ev('request', id, t, null, { requestId, method: 'GET', url: 'http://localhost:5173/api/ping' }),
+  ev('response', id + 1, t + 10, null, { requestId }),
+  ev('redraw', id + 2, t + 12, null),
+];
+
+test('on a page that polls every second, an action story still closes 1500 ms after its last own event, and later polls go to background', () => {
+  const engine = createEngine();
+  engine.push(addOk(1000));                 // last event carrying the action id: the response at 1040
+  engine.push(ping(20, 1500, 'p1'));        // inside the window: joins as "probably related"
+  engine.push(ping(30, 2500, 'p2'));        // still inside the window (2540)
+  engine.tick(2539);
+  expect(engine.stories()[0].open).toBe(true);
+  engine.tick(2540);
+  expect(engine.stories()[0].open).toBe(false);
+  engine.push(ping(40, 3500, 'p3'));
+  engine.push(ping(50, 4500, 'p4'));
+  const [story, background] = engine.stories();
+  expect(story.kind).toBe('action');
+  expect(story.steps.filter((s) => s.requestId?.startsWith('p')).map((s) => s.requestId)).toEqual(['p1', 'p1', 'p2', 'p2']);
+  expect(story.steps.filter((s) => s.requestId?.startsWith('p')).every((s) => s.confidence === 'probable')).toBe(true);
+  expect(background.kind).toBe('background');
+  expect(background.steps.filter((s) => s.kind === 'request').map((s) => s.requestId)).toEqual(['p3', 'p4']);
+});
+
+test('an event with actionId null that arrives after the action story should have settled goes to background even before any tick', () => {
+  const engine = createEngine();
+  engine.push(addOk(1000));
+  engine.push(ping(20, 2600, 'p1'));        // 1040 + 1500 = 2540 has passed; no tick was called
+  const [story, background] = engine.stories();
+  expect(story.open).toBe(false);
+  expect(story.steps.some((s) => s.requestId === 'p1')).toBe(false);
+  expect(background.steps.map((s) => s.kind)).toEqual(['request', 'response', 'redraw']);
+});
+
+test('a "probably related" request that never gets an answer does not hold an action story open', () => {
+  const engine = createEngine();
+  engine.push(addOk(1000));
+  engine.push([ev('request', 20, 1200, null, { requestId: 'hang', method: 'GET', url: 'http://localhost:5173/api/long-poll' })]);
+  engine.tick(2540);
+  const [story] = engine.stories();
+  expect(story.open).toBe(false);
+  expect(story.steps.some((s) => s.requestId === 'hang' && s.confidence === 'probable')).toBe(true);
+});
+
+test('a load story closes no later than 10 s after it opened, however busy the page stays', () => {
+  const engine = createEngine();
+  engine.push([ev('page', 1, 0, null)]);
+  for (let i = 0; i < 12; i++) engine.push(ping(10 + i * 10, 500 + i * 1000, `p${i}`));   // a poll every second
+  const [load, background] = engine.stories();
+  expect(load.kind).toBe('load');
+  expect(load.open).toBe(false);
+  expect(load.steps.filter((s) => s.kind === 'request').map((s) => s.requestId)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9']);
+  expect(background.steps.filter((s) => s.kind === 'request').map((s) => s.requestId)).toEqual(['p10', 'p11']);
+  const idle = createEngine();
+  idle.push([ev('page', 1, 0, null), ev('request', 2, 100, null, { requestId: 'hang' })]);
+  idle.tick(9_999);
+  expect(idle.stories()[0].open).toBe(true);
+  idle.tick(10_000);
+  expect(idle.stories()[0].open).toBe(false);
+});
+
+test('a response whose request is unknown (its story was dropped, or recording started mid-request) goes to background', () => {
+  const engine = createEngine();
+  engine.push([ev('action', 1, 100, 1), ev('response', 2, 200, null, { requestId: 'never-seen' })]);
+  const [story, background] = engine.stories();
+  expect(kinds(story)).toEqual(['action']);
+  expect(kinds(background)).toEqual(['response']);
+});
+
+test('an open story with nothing in it yet does not take one of the 50 places', () => {
+  const engine = createEngine();
+  for (let i = 0; i < 50; i++) {
+    const id = 100 + i;
+    engine.push([ev('action', id, 1000 + i * 10_000, id, { label: `Action ${i}` })]);
+    engine.tick(1000 + i * 10_000 + 1500);
+  }
+  engine.push([ev('page', 900, 600_000, null)]);          // opens an empty load story
+  expect(engine.stories()).toHaveLength(50);
 });

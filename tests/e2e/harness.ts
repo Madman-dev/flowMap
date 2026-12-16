@@ -124,6 +124,39 @@ export async function startRecording(
   };
 }
 
+/**
+ * The tab id Chrome gave `page`. Matched by URL; when several tabs share the URL, the page's title is
+ * set to a one-off marker for the lookup and restored afterwards.
+ */
+async function tabIdOf(worker: Worker, page: Page): Promise<number> {
+  const byUrl = await worker.evaluate(async (url) => (await chrome.tabs.query({})).filter((t) => t.url === url).map((t) => t.id ?? -1), page.url());
+  if (byUrl.length === 1 && byUrl[0] >= 0) return byUrl[0];
+  const marker = `af-tab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const title = await page.evaluate((m) => { const old = document.title; document.title = m; return old; }, marker);
+  try {
+    let id = -1;
+    await expect
+      .poll(async () => {
+        id = await worker.evaluate(async (m) => (await chrome.tabs.query({})).find((t) => t.title === m)?.id ?? -1, marker);
+        return id;
+      }, { timeout: 5000, intervals: [50] })
+      .toBeGreaterThanOrEqual(0);
+    return id;
+  } finally {
+    await page.evaluate((t) => { document.title = t; }, title);
+  }
+}
+
+/** Opens the side panel as an ordinary tab, attached to `page`'s tab through `?tabId=`. */
+export async function openPanel(context: BrowserContext, page: Page): Promise<Page> {
+  const worker = await extensionWorker(context);
+  const extensionId = new URL(worker.url()).host;
+  const tabId = await tabIdOf(worker, page);
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html?tabId=${tabId}`);
+  return panel;
+}
+
 /** Waits until the session's events satisfy `ready`, and returns them. */
 export async function waitForEvents(rec: { events(): Promise<RawEvent[]> }, ready: (events: RawEvent[]) => boolean, timeout = 8000): Promise<RawEvent[]> {
   let last: RawEvent[] = [];

@@ -28,7 +28,7 @@ await Promise.all([
   build({ ...common, entryPoints: [join(root, 'src/background.ts')], outfile: join(dist, 'background.js') }),
 ]);
 
-// Panel: built from src/panel/main.tsx once it exists; a stub until then.
+// Panel: React app from src/panel/main.tsx, one IIFE file (extension pages allow no remote code).
 const panelEntry = join(root, 'src/panel/main.tsx');
 if (await exists(panelEntry)) {
   await build({
@@ -37,6 +37,8 @@ if (await exists(panelEntry)) {
     outfile: join(dist, 'panel.js'),
     jsx: 'automatic',
     loader: { '.css': 'css' },
+    define: { 'process.env.NODE_ENV': '"production"' },
+    minifySyntax: true,
   });
 } else {
   await writeFile(join(dist, 'panel.js'), '// Action Flow panel: not built yet.\n');

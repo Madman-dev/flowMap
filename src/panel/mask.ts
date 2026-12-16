@@ -85,3 +85,39 @@ export function maskBody(body: { kind: string; text?: string }): unknown {
   if (body.kind !== 'json' && body.kind !== 'text' && body.kind !== 'form') return undefined;
   return maskData(bodyToData(body.kind, body.text));
 }
+
+const MASK_TEXT = '••••••';
+
+function decodeKey(raw: string): string {
+  try { return decodeURIComponent(raw.replace(/\+/g, ' ')); } catch { return raw; }
+}
+
+/** An address with the value of every secret-looking query parameter replaced by dots. Works on a
+ *  whole address or on a path with a query; anything without a query is returned unchanged. */
+export function maskUrl(url: string): string {
+  const q = url.indexOf('?');
+  if (q < 0) return url;
+  const hashAt = url.indexOf('#', q);
+  const query = url.slice(q + 1, hashAt < 0 ? undefined : hashAt);
+  const rest = hashAt < 0 ? '' : url.slice(hashAt);
+  const masked = query.split('&').map((pair) => {
+    const eq = pair.indexOf('=');
+    if (eq < 0) return pair;
+    return isSensitiveKey(decodeKey(pair.slice(0, eq))) ? `${pair.slice(0, eq)}=${MASK_TEXT}` : pair;
+  }).join('&');
+  return `${url.slice(0, q)}?${masked}${rest}`;
+}
+
+/** The query values of an address as data, secrets wrapped as Masked; null when it has none. */
+export function queryData(url: string): unknown {
+  let params: URLSearchParams;
+  try { params = new URL(url).searchParams; } catch { return null; }
+  const out: Record<string, unknown> = {};
+  let any = false;
+  for (const [key, value] of params) {
+    any = true;
+    if (!Object.prototype.hasOwnProperty.call(out, key)) out[key] = value;
+    else out[key] = Array.isArray(out[key]) ? [...(out[key] as unknown[]), value] : [out[key], value];
+  }
+  return any ? maskData(out) : null;
+}

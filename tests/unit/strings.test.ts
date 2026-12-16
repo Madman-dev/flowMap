@@ -108,3 +108,14 @@ test('story titles: action, load, navigation, background', () => {
   expect(storyTitle(story('navigation', [navigationStep('http://localhost:5173/', 'http://localhost:5173/products/82')], 'http://localhost:5173/products/82'))).toBe('Went to /products/82');
   expect(storyTitle(story('background', [requestStep()]))).toBe('Background activity');
 });
+
+test('a secret in a request address is masked in the detail line', () => {
+  expect(stepDetail(requestStep({ method: 'GET', url: 'http://localhost:5173/api/items?token=abc123&page=2' }), 'http://localhost:5173/')).toBe('GET /api/items?token=••••••&page=2');
+  expect(stepDetail(requestStep({ method: 'GET', url: 'https://api.example.com/v1?api_key=K' }), 'http://localhost:5173/')).toBe('GET https://api.example.com/v1?api_key=••••••');
+});
+
+test('a secret in a page address is masked in navigation details and story titles', () => {
+  expect(stepDetail(navigationStep('http://localhost:5173/', 'http://localhost:5173/cb?token=abc'))).toBe('/ → /cb?token=••••••');
+  expect(storyTitle(story('load', [], 'http://localhost:5173/cb?token=abc'))).toBe('Opened /cb?token=••••••');
+  expect(storyTitle(story('navigation', [], 'http://localhost:5173/cb?token=abc'))).toBe('Went to /cb?token=••••••');
+});

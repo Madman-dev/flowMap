@@ -1,7 +1,7 @@
 // What an expanded step carries, as labelled sections ready for display. Everything that can hold a
 // secret passes through maskData / maskHeaders / maskBody first.
 import type { RawEvent } from '../../shared/events';
-import { maskBody, maskData, maskHeaders } from '../mask';
+import { maskBody, maskData, maskHeaders, maskUrl, queryData } from '../mask';
 import type { Step } from '../story/types';
 import { S } from '../strings';
 
@@ -31,12 +31,15 @@ export function stepSections(step: Step): Section[] {
   const ev = step.events[0];
   if (!ev) return [];
   switch (ev.type) {
-    case 'request':
+    case 'request': {
+      const query = queryData(ev.url);
       return [
-        { id: 'address', label: S.sections.address, text: ev.url },
+        { id: 'address', label: S.sections.address, text: maskUrl(ev.url) },
+        ...(query ? [{ id: 'query', label: S.sections.query, data: query }] : []),
         { id: 'headers', label: S.sections.headers, data: maskHeaders(ev.headers) },
         bodySection(ev.body, 'body'),
       ];
+    }
     case 'response': {
       if (ev.failure) return [{ id: 'failure', label: S.sections.failure, text: ev.failure }];
       return [
@@ -76,7 +79,7 @@ export function stepSections(step: Step): Section[] {
       return sections;
     }
     case 'navigation':
-      return [{ id: 'navigation', label: S.sections.navigation, data: { from: ev.from, to: ev.to, via: ev.via } }];
+      return [{ id: 'navigation', label: S.sections.navigation, data: { from: maskUrl(ev.from), to: maskUrl(ev.to), via: ev.via } }];
     case 'error':
       return [{ id: 'error', label: S.sections.error, data: { message: ev.message, kind: ev.kind } }];
     default:

@@ -2,6 +2,7 @@
 // later. Written for a reader with no CS background. The step sentences and detail lines are pure
 // functions of a Step, so they can be tested without a browser.
 import type { RawEvent } from '../shared/events';
+import { maskUrl } from './mask';
 import type { Step, Story, Tag } from './story/types';
 
 type Ev<T extends RawEvent['type']> = Extract<RawEvent, { type: T }>;
@@ -12,6 +13,7 @@ export const S = {
   badgeFull: 'Full detail',
   badgeFullNote: 'This page\'s code is readable, so most steps can be named.',
   badgeLimited: 'Limited detail — this site\'s code is compressed',
+  badgeLimitedPlain: 'Limited detail',
   badgeLimitedNote: 'Function and component names were shortened by the site, so some steps can\'t be named.',
   badgeNoReact: 'This page doesn\'t use React, so component steps aren\'t available.',
 
@@ -59,6 +61,7 @@ export const S = {
 
   sections: {
     address: 'Address',
+    query: 'Values in the address',
     headers: 'Headers',
     body: 'Body',
     failure: 'What went wrong',
@@ -94,7 +97,7 @@ export const S = {
 /** `/api/cart?x=1` of an address; the input itself when it is not a full address. */
 export function pathOf(url: string | undefined): string {
   if (!url) return '';
-  try { const u = new URL(url); return u.pathname + u.search; } catch { return url; }
+  try { const u = new URL(url); return maskUrl(u.pathname + u.search); } catch { return maskUrl(url); }
 }
 
 function originOf(url: string | undefined): string | null {
@@ -184,7 +187,7 @@ export function stepDetail(step: Step, pageUrl?: string): string {
     case 'request': {
       const r = ev as Ev<'request'>;
       const sameSite = originOf(r.url) === originOf(pageUrl) || originOf(pageUrl) === null || originOf(r.url) === null;
-      return `${r.method} ${sameSite ? pathOf(r.url) : r.url}`;
+      return `${r.method} ${sameSite ? pathOf(r.url) : maskUrl(r.url)}`;
     }
     case 'response': {
       const r = ev as Ev<'response'>;

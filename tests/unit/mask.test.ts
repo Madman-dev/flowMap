@@ -1,6 +1,7 @@
 // Sensitive-value masking: keys that look like secrets, and headers that always carry them.
 import { test, expect } from 'vitest';
 import { isSensitiveKey, maskData, maskHeaders } from '../../src/panel/mask';
+import { maskUrl, queryData } from '../../src/panel/mask';
 
 test.each(['password', 'Passwd', 'accessToken', 'api_key', 'API-KEY', 'client_secret', 'sessionId'])('%s is sensitive', (k) => expect(isSensitiveKey(k)).toBe(true));
 test.each(['email', 'name', 'productId', 'qty', 'passenger'])('%s is not sensitive', (k) => expect(isSensitiveKey(k)).toBe(false));
@@ -81,4 +82,18 @@ test('a cut-off JSON body and a plain text body stay text; a body with no text g
   expect(maskBody({ kind: 'text', text: 'hello' })).toBe('hello');
   expect(maskBody({ kind: 'skipped' })).toBeUndefined();
   expect(maskBody({ kind: 'none' })).toBeUndefined();
+});
+
+test('maskUrl hides the value of a secret-looking query parameter and leaves the rest of the address alone', () => {
+  expect(maskUrl('http://localhost:5173/api/items?token=abc123&page=2#top')).toBe('http://localhost:5173/api/items?token=••••••&page=2#top');
+  expect(maskUrl('/api/items?page=2')).toBe('/api/items?page=2');
+  expect(maskUrl('http://localhost:5173/api/items')).toBe('http://localhost:5173/api/items');
+  expect(maskUrl('/cb?api_key=K&x=1&access%5Ftoken=T&flag')).toBe('/cb?api_key=••••••&x=1&access%5Ftoken=••••••&flag');
+  expect(maskUrl('')).toBe('');
+});
+
+test('queryData lists the values in an address with secrets wrapped for reveal, and is null when there are none', () => {
+  expect(queryData('http://localhost:5173/api/items?token=abc123&page=2')).toEqual({ token: { __masked: true, value: 'abc123' }, page: '2' });
+  expect(queryData('http://localhost:5173/api/items')).toBeNull();
+  expect(queryData('not a url')).toBeNull();
 });

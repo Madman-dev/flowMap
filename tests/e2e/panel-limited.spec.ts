@@ -37,7 +37,10 @@ test('plain.html: badge area includes "This page doesn\'t use React"; fetch-item
   const { page, panel } = await setup(`${DEV}/plain.html`);
   await page.getByTestId('fetch-items').click();
   await expect(panel.getByTestId('badge')).toContainText("This page doesn't use React, so component steps aren't available.");
-  await expect(panel.getByTestId('badge')).toContainText("Limited detail — this site's code is compressed");
+  // A page without React may or may not be compressed; the panel cannot tell, so it must not claim it.
+  await expect(panel.getByTestId('badge')).toContainText('Limited detail');
+  await expect(panel.getByTestId('badge')).not.toContainText('compressed');
+  await expect(panel.getByTestId('badge')).not.toContainText('shortened by the site');
   await expect(panel.getByTestId('step-sentence')).toHaveText(['You clicked "Fetch items"', 'A request was sent', 'The server answered'], { timeout: 5000 });
   const kinds = await panel.getByTestId('story').first().getAttribute('data-step-kinds');
   expect(kinds).not.toMatch(/state|redraw|handler/);

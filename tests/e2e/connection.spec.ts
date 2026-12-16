@@ -64,7 +64,7 @@ test('reloading the fixture page keeps the earlier story and adds a load story',
   await expect(titles(panel)).toHaveText(['Clicked "Add to cart"', 'Opened /', 'Clicked "Add to cart"']);
 });
 
-test('navigating the tab to http://localhost:4173 (another origin) reconnects and records there', async () => {
+test('navigating the tab to http://localhost:47174 (another origin) reconnects and records there', async () => {
   const page = await openFixture();
   const panel = await openPanel(app.context, page);
   await expect(status(panel)).toHaveAttribute('data-status', 'recording');

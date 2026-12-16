@@ -1,4 +1,4 @@
-// The fixture's fake API, served by both `vite` (dev, 5173) and `vite preview` (4173).
+// The fixture's fake API, served by both `vite` (dev, 47173) and `vite preview` (47174).
 import type { Plugin, Connect } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 

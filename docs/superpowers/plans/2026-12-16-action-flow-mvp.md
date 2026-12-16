@@ -129,7 +129,7 @@ Model: Opus (implementer and verifier). This task settles spec risks 1, 2, 3, 4 
   ```
   `startRecording` evaluates in the extension's service worker: `chrome.tabs.connect(tabId, { name: PORT_NAME })` and collects `events` messages. The harness launches Chromium with a persistent context, `channel: 'chromium'`, headless, and `--disable-extensions-except` / `--load-extension` listing `dist` and, when asked, `fixtures/fake-devtools` before or after it.
 
-**Fixture site** (`fixtures/react-app`, dev on port 5173 with `--strictPort`, production build previewed on 4173). The API is a Vite plugin registered for both `configureServer` and `configurePreviewServer`. Component tree: `App > ProductPage > ProductCard > Button`, plus `CartBadge`. `ProductCard` holds `const [cartItems, setCartItems] = useState([{id:1},{id:2}])` as its first state hook and `const [message, setMessage] = useState('')` as its second.
+**Fixture site** (`fixtures/react-app`, dev on port 47173 with `--strictPort`, production build previewed on 47174). The API is a Vite plugin registered for both `configureServer` and `configurePreviewServer`. Component tree: `App > ProductPage > ProductCard > Button`, plus `CartBadge`. `ProductCard` holds `const [cartItems, setCartItems] = useState([{id:1},{id:2}])` as its first state hook and `const [message, setMessage] = useState('')` as its second.
 
 | `data-testid` | Behaviour |
 |---|---|
@@ -167,11 +167,11 @@ Model: Opus (implementer and verifier). This task settles spec risks 1, 2, 3, 4 
 ```ts
 // tests/unit/stack.test.ts
 test('parses named, anonymous and async V8 frames', () => {
-  const frames = parseStack(`Error\n    at handleAddToCart (http://localhost:5173/src/ProductCard.tsx:12:9)\n    at http://localhost:5173/src/a.js:3:1\n    at async save (http://localhost:5173/src/b.js:7:5)`);
+  const frames = parseStack(`Error\n    at handleAddToCart (http://localhost:47173/src/ProductCard.tsx:12:9)\n    at http://localhost:47173/src/a.js:3:1\n    at async save (http://localhost:47173/src/b.js:7:5)`);
   expect(frames).toEqual([
-    { fn: 'handleAddToCart', url: 'http://localhost:5173/src/ProductCard.tsx', line: 12, column: 9, async: false },
-    { fn: null, url: 'http://localhost:5173/src/a.js', line: 3, column: 1, async: false },
-    { fn: 'save', url: 'http://localhost:5173/src/b.js', line: 7, column: 5, async: true },
+    { fn: 'handleAddToCart', url: 'http://localhost:47173/src/ProductCard.tsx', line: 12, column: 9, async: false },
+    { fn: null, url: 'http://localhost:47173/src/a.js', line: 3, column: 1, async: false },
+    { fn: 'save', url: 'http://localhost:47173/src/b.js', line: 7, column: 5, async: true },
   ]);
 });
 test('returns [] for empty, null-ish or unparseable input', () => { expect(parseStack('')).toEqual([]); expect(parseStack('nonsense')).toEqual([]); });
@@ -208,9 +208,9 @@ test('enter(5) makes current() 5 through microtasks and null after a macrotask')
 
 - [ ] **Step 5: Run `pnpm test`.** Expected: all pass.
 
-- [ ] **Step 6: Build the fixture site and `fixtures/fake-devtools`** as specified. Run `pnpm fixture:dev` and open `http://localhost:5173`; expected: every button behaves as its table row says, with the extension not loaded.
+- [ ] **Step 6: Build the fixture site and `fixtures/fake-devtools`** as specified. Run `pnpm fixture:dev` and open `http://localhost:47173`; expected: every button behaves as its table row says, with the extension not loaded.
 
-- [ ] **Step 7: Write failing e2e tests** (`playwright.config.ts` starts `fixture:dev` on 5173 and `fixture:preview` on 4173 as web servers).
+- [ ] **Step 7: Write failing e2e tests** (`playwright.config.ts` starts `fixture:dev` on 47173 and `fixture:preview` on 47174 as web servers).
 
 ```ts
 // tests/e2e/capture.spec.ts  (dev site, recording on)
@@ -222,7 +222,7 @@ test('add-ok', async () => {
   expect(action).toMatchObject({ kind: 'click', label: 'Add to cart', actionId });
   expect(action.react).toMatchObject({ component: 'Button', handler: { prop: 'onClick' } });
   expect(action.react.componentPath).toEqual(['Button', 'ProductCard', 'ProductPage']);
-  expect(find('request')).toMatchObject({ method: 'POST', url: 'http://localhost:5173/api/cart', actionId, body: { kind: 'json', text: '{"productId":81,"qty":1}' } });
+  expect(find('request')).toMatchObject({ method: 'POST', url: 'http://localhost:47173/api/cart', actionId, body: { kind: 'json', text: '{"productId":81,"qty":1}' } });
   expect(parseStack(find('request').stack).some(f => f.fn === 'handleAddToCart')).toBe(true);
   expect(find('response')).toMatchObject({ status: 200, actionId, failure: null, body: { kind: 'json' } });
   const states = all('state').filter(s => s.component === 'ProductCard');
@@ -258,7 +258,7 @@ test('state events are captured after add-ok');
 test('with fake devtools: window.__fakeDevtools !== "blocked", the active hook has __fake true, and window.__fakeCommits > 0');
 
 // tests/e2e/limited.spec.ts
-test('production build (4173): page event react.dev false; add-ok still yields action, request with body, response');
+test('production build (47174): page event react.dev false; add-ok still yields action, request with body, response');
 test('plain.html: page event react null; fetch-items yields action with react null, request, response; crash yields an uncaught error');
 ```
 
@@ -378,7 +378,7 @@ test('a second lookup in the same file does not fetch again');
 // tests/e2e/connection.spec.ts
 test('opening the panel on an already-loaded fixture page shows status "recording" and, after add-ok, one story titled with the action');
 test('reloading the fixture page keeps the earlier story and adds a load story');                 // Review Focus 5
-test('navigating the tab to http://localhost:4173 (another origin) reconnects and records there');// Review Focus 5
+test('navigating the tab to http://localhost:47174 (another origin) reconnects and records there');// Review Focus 5
 test('closing the panel tab stops recording: sessionStorage has no __af_rec and a click emits no page message');
 test('a tab opened on chrome://version shows status "unsupported"');
 test('two fixture tabs with one panel each: each panel lists only its own tab\'s stories');       // Review Focus 5

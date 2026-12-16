@@ -10,8 +10,8 @@ import { PORT_NAME, type RawEvent } from '../../src/shared/events';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const DIST = join(ROOT, 'dist');
 export const FAKE_DEVTOOLS = join(ROOT, 'fixtures/fake-devtools');
-export const DEV = 'http://localhost:5173';
-export const PREVIEW = 'http://localhost:4173';
+export const DEV = 'http://localhost:47173';
+export const PREVIEW = 'http://localhost:47174';
 
 export type Ev<T extends RawEvent['type']> = Extract<RawEvent, { type: T }>;
 

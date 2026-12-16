@@ -12,9 +12,9 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p fixtures/react-app/tsconfig.json",
-    "fixture:dev": "pnpm --dir fixtures/react-app exec vite --port 5173 --strictPort",
+    "fixture:dev": "pnpm --dir fixtures/react-app exec vite --port 47173 --strictPort",
     "fixture:build": "pnpm --dir fixtures/react-app exec vite build",
-    "fixture:preview": "pnpm --dir fixtures/react-app exec vite preview --port 4173 --strictPort"
+    "fixture:preview": "pnpm --dir fixtures/react-app exec vite preview --port 47174 --strictPort"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

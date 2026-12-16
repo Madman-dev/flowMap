@@ -29,7 +29,7 @@ pnpm e2e        # end-to-end tests (Playwright with Chromium; run pnpm build fir
 pnpm typecheck  # TypeScript
 ```
 
-`pnpm e2e` starts the fixture site itself (a small React app with a fake API, in `fixtures/react-app`, on ports 5173 and 4173). To try the panel by hand against it, run `pnpm fixture:dev` and open `http://localhost:5173/` in the browser that has the extension loaded.
+`pnpm e2e` starts the fixture site itself (a small React app with a fake API, in `fixtures/react-app`, on ports 47173 and 47174). To try the panel by hand against it, run `pnpm fixture:dev` and open `http://localhost:47173/` in the browser that has the extension loaded.
 
 ## Where things are
 

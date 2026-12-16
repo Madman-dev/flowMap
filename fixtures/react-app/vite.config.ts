@@ -4,6 +4,6 @@ import { fixtureApi } from './server/api.ts';
 
 export default defineConfig({
   plugins: [react(), fixtureApi()],
-  server: { port: 5173, strictPort: true },
-  preview: { port: 4173, strictPort: true },
+  server: { port: 47173, strictPort: true },
+  preview: { port: 47174, strictPort: true },
 });

@@ -15,14 +15,14 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm fixture:dev',
-      url: 'http://localhost:5173/',
-      reuseExistingServer: !process.env.CI,
+      url: 'http://localhost:47173/',
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {
       command: 'pnpm fixture:build && pnpm fixture:preview',
-      url: 'http://localhost:4173/',
-      reuseExistingServer: !process.env.CI,
+      url: 'http://localhost:47174/',
+      reuseExistingServer: false,
       timeout: 120_000,
     },
   ],

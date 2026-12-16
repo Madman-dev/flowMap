@@ -6,7 +6,7 @@ let app: Awaited<ReturnType<typeof launch>>;
 test.beforeEach(async () => { app = await launch(); });
 test.afterEach(async () => { await app.close(); });
 
-test('production build (4173): page event react.dev false; add-ok still yields action, request with body, response', async () => {
+test('production build (47174): page event react.dev false; add-ok still yields action, request with body, response', async () => {
   const { page, rec } = await openRecording(app.context, `${PREVIEW}/`);
   const pageEvent = finder(await rec.events()).find('page');
   expect(pageEvent.react).not.toBeNull();
@@ -21,7 +21,7 @@ test('production build (4173): page event react.dev false; add-ok still yields a
   expect(action.react).not.toBeNull();
   expect(action.react!.handler).toMatchObject({ prop: 'onClick' });
   const request = find('request');
-  expect(request).toMatchObject({ method: 'POST', url: 'http://localhost:4173/api/cart', actionId: action.id, body: { kind: 'json', text: '{"productId":81,"qty":1}' } });
+  expect(request).toMatchObject({ method: 'POST', url: 'http://localhost:47174/api/cart', actionId: action.id, body: { kind: 'json', text: '{"productId":81,"qty":1}' } });
   expect(find('response')).toMatchObject({ requestId: request.requestId, status: 200, actionId: action.id, body: { kind: 'json', text: '{"ok":true,"count":3}' } });
   recordProof('production', {
     react: pageEvent.react,
@@ -34,7 +34,7 @@ test('production build (4173): page event react.dev false; add-ok still yields a
 test('plain.html: page event react null; fetch-items yields action with react null, request, response; crash yields an uncaught error', async () => {
   const { page, rec } = await openRecording(app.context, `${DEV}/plain.html`);
   const pageEvent = finder(await rec.events()).find('page');
-  expect(pageEvent).toMatchObject({ url: 'http://localhost:5173/plain.html', react: null });
+  expect(pageEvent).toMatchObject({ url: 'http://localhost:47173/plain.html', react: null });
 
   await page.getByTestId('fetch-items').click();
   await expect(page.getByTestId('result')).toHaveText('Items: 2');
@@ -43,7 +43,7 @@ test('plain.html: page event react null; fetch-items yields action with react nu
   const action = f.find('action');
   expect(action).toMatchObject({ kind: 'click', label: 'Fetch items', tag: 'button', react: null });
   const request = f.find('request');
-  expect(request).toMatchObject({ method: 'GET', url: 'http://localhost:5173/api/items', actionId: action.id });
+  expect(request).toMatchObject({ method: 'GET', url: 'http://localhost:47173/api/items', actionId: action.id });
   expect(f.find('response')).toMatchObject({ requestId: request.requestId, status: 200, actionId: action.id, body: { kind: 'json', text: '[{"id":1},{"id":2}]' } });
 
   await page.getByTestId('crash').click();

@@ -25,7 +25,7 @@ test('add-ok', async () => {
   expect(action).toMatchObject({ kind: 'click', label: 'Add to cart', actionId });
   expect(action.react).toMatchObject({ component: 'Button', handler: { prop: 'onClick' } });
   expect(action.react!.componentPath).toEqual(['Button', 'ProductCard', 'ProductPage']);
-  expect(find('request')).toMatchObject({ method: 'POST', url: 'http://localhost:5173/api/cart', actionId, body: { kind: 'json', text: '{"productId":81,"qty":1}' } });
+  expect(find('request')).toMatchObject({ method: 'POST', url: 'http://localhost:47173/api/cart', actionId, body: { kind: 'json', text: '{"productId":81,"qty":1}' } });
   expect(parseStack(find('request').stack).some((f) => f.fn === 'handleAddToCart')).toBe(true);
   expect(find('response')).toMatchObject({ status: 200, actionId, failure: null, body: { kind: 'json' } });
   const states = all('state').filter((s) => s.component === 'ProductCard');
@@ -52,7 +52,7 @@ test('add-fail: response 500 with the action id and body text containing "Out of
   const actionId = action.id;
   expect(action.react).toMatchObject({ component: 'Button', handler: { prop: 'onClick', name: null } });
   const request = find('request');
-  expect(request).toMatchObject({ method: 'POST', url: 'http://localhost:5173/api/cart-fail', actionId });
+  expect(request).toMatchObject({ method: 'POST', url: 'http://localhost:47173/api/cart-fail', actionId });
   const response = find('response');
   expect(response).toMatchObject({ requestId: request.requestId, status: 500, actionId, failure: null, body: { kind: 'json' } });
   expect(response.body.text).toContain('Out of stock');
@@ -100,7 +100,7 @@ test('xhr: request api "xhr" with the action id, response 200, and a state chang
   const { find, all } = await clickAndCollect('xhr');
   const actionId = find('action').id;
   const request = find('request');
-  expect(request).toMatchObject({ api: 'xhr', method: 'GET', url: 'http://localhost:5173/api/items', actionId, body: { kind: 'none' } });
+  expect(request).toMatchObject({ api: 'xhr', method: 'GET', url: 'http://localhost:47173/api/items', actionId, body: { kind: 'none' } });
   expect(find('response')).toMatchObject({ requestId: request.requestId, status: 200, actionId, failure: null, body: { kind: 'json', text: '[{"id":1},{"id":2}]' } });
   const loaded = all('state').find((s) => s.component === 'ProductCard' && s.changes.some((c) => c.after.summary === '"Loaded"'));
   expect(loaded).toBeTruthy();
@@ -115,7 +115,7 @@ test('nav: navigation from "/…" to "/products/82" via "pushState" with the act
   expect(nav).toMatchObject({ via: 'pushState', actionId });
   expect(new URL(nav.from).pathname).toBe('/');
   expect(new URL(nav.to).pathname).toBe('/products/82');
-  expect(nav.to).toBe('http://localhost:5173/products/82');
+  expect(nav.to).toBe('http://localhost:47173/products/82');
 });
 
 test('login: action kind "submit"; request headers include authorization; body text contains "hunter2" (masking is the panel\'s job)', async () => {
@@ -124,7 +124,7 @@ test('login: action kind "submit"; request headers include authorization; body t
   expect(submit).toMatchObject({ kind: 'submit', label: 'Log in', tag: 'form', actionId: submit.id });
   expect(submit.react).toMatchObject({ component: 'ProductCard', handler: { prop: 'onSubmit', name: 'handleLogin' } });
   const request = find('request');
-  expect(request).toMatchObject({ method: 'POST', url: 'http://localhost:5173/api/login', actionId: submit.id });
+  expect(request).toMatchObject({ method: 'POST', url: 'http://localhost:47173/api/login', actionId: submit.id });
   expect(request.headers.authorization).toBe('Bearer abc123');
   expect(request.body.kind).toBe('json');
   expect(request.body.text).toContain('hunter2');
@@ -137,7 +137,7 @@ test('later: the delayed request has actionId null', async () => {
   const { find } = await clickAndCollect('later', 3800);
   const action = find('action');
   expect(action.react?.handler?.name).toBe('handleLater');
-  const request = find('request', (r) => r.url === 'http://localhost:5173/api/items');
+  const request = find('request', (r) => r.url === 'http://localhost:47173/api/items');
   expect(request.actionId).toBe(null);
   expect(request.t - action.t).toBeGreaterThanOrEqual(2900);
   expect(find('response', (r) => r.requestId === request.requestId).actionId).toBe(null);
@@ -147,7 +147,7 @@ test('page event reports react.dev true and version starting "19.2"', async () =
   const { rec } = await openRecording(app.context, `${DEV}/`);
   const events = await rec.events();
   const page = finder(events).find('page');
-  expect(page.url).toBe('http://localhost:5173/');
+  expect(page.url).toBe('http://localhost:47173/');
   expect(page.actionId).toBe(null);
   expect(page.react).not.toBeNull();
   expect(page.react!.dev).toBe(true);
@@ -169,10 +169,10 @@ test('reload with recording on: a page event and the fixture\'s first requests a
   const events = await waitForEvents(rec, (e) => e.filter((x) => x.type === 'page').length >= 2 && e.some((x) => x.type === 'request' && x.t >= reloadedAt), 10_000);
   const pages = events.filter((e) => e.type === 'page');
   const second = pages[1];
-  expect(second).toMatchObject({ url: 'http://localhost:5173/?poll=1', react: { dev: true } });
+  expect(second).toMatchObject({ url: 'http://localhost:47173/?poll=1', react: { dev: true } });
   const after = events.slice(events.indexOf(second) + 1);
   const firstRequest = after.find((e): e is Extract<RawEvent, { type: 'request' }> => e.type === 'request');
-  expect(firstRequest).toMatchObject({ method: 'GET', url: 'http://localhost:5173/api/ping', actionId: null });
+  expect(firstRequest).toMatchObject({ method: 'GET', url: 'http://localhost:47173/api/ping', actionId: null });
   // The first ping is sent as the app mounts, long before the delayed reconnect.
   expect(firstRequest!.t - reloadedAt).toBeLessThan(1500);
   const mount = after.find((e): e is Extract<RawEvent, { type: 'redraw' }> => e.type === 'redraw' && e.mounted.includes('App'));

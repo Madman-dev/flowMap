@@ -17,6 +17,7 @@
     "fixture:preview": "pnpm --dir fixtures/react-app exec vite preview --port 4173 --strictPort"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@jridgewell/trace-mapping": "^0.3.31",
     "@playwright/test": "^1.66.0",
     "@types/chrome": "^0.3.10",

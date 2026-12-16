@@ -50,3 +50,38 @@ export function maskData(data: unknown): unknown {
   };
   return walk(data);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Captured bodies → masked data for the interface.
+
+/** Turns captured body text into data: JSON is parsed, form text (URL-encoded, or the recorder's
+ *  JSON array of [key, value] pairs for FormData) becomes an object. Anything else stays text. */
+export function bodyToData(kind: 'json' | 'text' | 'form', text: string): unknown {
+  if (kind === 'text') return text;
+  if (kind === 'json') {
+    try { return JSON.parse(text); } catch { return text; }   // cut off at the size limit: show as text
+  }
+  let pairs: [string, unknown][] | null = null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (Array.isArray(parsed) && parsed.every((p) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string')) {
+      pairs = parsed as [string, unknown][];
+    }
+  } catch { /* not JSON: URL-encoded text */ }
+  if (!pairs) {
+    try { pairs = [...new URLSearchParams(text)] as [string, unknown][]; } catch { return text; }
+  }
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of pairs) {
+    if (!Object.prototype.hasOwnProperty.call(out, key)) out[key] = value;
+    else out[key] = Array.isArray(out[key]) ? [...(out[key] as unknown[]), value] : [out[key], value];
+  }
+  return out;
+}
+
+/** The data of a captured body with every secret masked; undefined when no text was captured. */
+export function maskBody(body: { kind: string; text?: string }): unknown {
+  if (typeof body.text !== 'string') return undefined;
+  if (body.kind !== 'json' && body.kind !== 'text' && body.kind !== 'form') return undefined;
+  return maskData(bodyToData(body.kind, body.text));
+}

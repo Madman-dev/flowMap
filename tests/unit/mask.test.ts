@@ -47,3 +47,38 @@ test('maskHeaders masks authorization and cookie regardless of letter case and k
 test('maskHeaders also masks headers whose names look like secrets', () => {
   expect(maskHeaders({ 'x-auth-token': 't', accept: '*/*' })).toEqual({ 'x-auth-token': { __masked: true, value: 't' }, accept: '*/*' });
 });
+
+// Request bodies reach the panel as text: masking must see object keys, so bodies are converted first.
+import { maskBody } from '../../src/panel/mask';
+
+test('a URL-encoded form body: password is masked, the other fields stay', () => {
+  expect(maskBody({ kind: 'form', text: 'email=a%40b.co&password=hunter2&qty=1' })).toEqual({
+    email: 'a@b.co',
+    password: { __masked: true, value: 'hunter2' },
+    qty: '1',
+  });
+});
+
+test('a FormData body (JSON array of [key, value] pairs): token is masked, the other fields stay, repeated keys become a list', () => {
+  const text = JSON.stringify([['name', 'Ada'], ['token', 't0k3n'], ['tag', 'a'], ['tag', 'b']]);
+  expect(maskBody({ kind: 'form', text })).toEqual({
+    name: 'Ada',
+    token: { __masked: true, value: 't0k3n' },
+    tag: ['a', 'b'],
+  });
+});
+
+test('a JSON body is parsed, then masked at any depth', () => {
+  expect(maskBody({ kind: 'json', text: '{"email":"a@b.co","password":"hunter2","user":{"apiKey":"k"}}' })).toEqual({
+    email: 'a@b.co',
+    password: { __masked: true, value: 'hunter2' },
+    user: { apiKey: { __masked: true, value: 'k' } },
+  });
+});
+
+test('a cut-off JSON body and a plain text body stay text; a body with no text gives undefined', () => {
+  expect(maskBody({ kind: 'json', text: '{"a":' })).toBe('{"a":');
+  expect(maskBody({ kind: 'text', text: 'hello' })).toBe('hello');
+  expect(maskBody({ kind: 'skipped' })).toBeUndefined();
+  expect(maskBody({ kind: 'none' })).toBeUndefined();
+});

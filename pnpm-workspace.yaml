@@ -1,0 +1,5 @@
+packages:
+  - fixtures/react-app
+
+onlyBuiltDependencies:
+  - esbuild

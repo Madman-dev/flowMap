@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Plain page</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <h1>A page with no framework</h1>
+    <button data-testid="fetch-items" type="button">Fetch items</button>
+    <button data-testid="crash" type="button">Crash</button>
+    <p data-testid="result"></p>
+    <script>
+      document.querySelector('[data-testid="fetch-items"]').addEventListener('click', async function () {
+        const res = await fetch('/api/items');
+        const items = await res.json();
+        document.querySelector('[data-testid="result"]').textContent = 'Items: ' + items.length;
+      });
+      document.querySelector('[data-testid="crash"]').addEventListener('click', function () {
+        throw new Error('Boom');
+      });
+    </script>
+  </body>
+</html>

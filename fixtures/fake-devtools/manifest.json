@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Fake DevTools (test only)",
+  "version": "1.0.0",
+  "description": "Claims React's developer hook the way React DevTools does. Used only by the end-to-end tests.",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["hook.js"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "MAIN"
+    }
+  ]
+}

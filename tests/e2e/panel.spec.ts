@@ -118,6 +118,21 @@ test('login: the expanded request shows password and Authorization as •••�
   await expect(response.locator('[data-testid="data-node"][data-key="token"]')).toContainText('••••••');
 });
 
+test('login: after typing a new email and password, the request shows the typed values, not the ones the form started with', async () => {
+  const { page, panel } = await setup();
+  await page.getByLabel('Email').fill('new@example.com');
+  await page.getByLabel('Password').fill('changed-pass');
+  await page.getByTestId('login-submit').click();
+  await expect(stepOf(panel, 'The server answered')).toBeVisible({ timeout: 5000 });
+  const request = stepOf(panel, 'A request was sent');
+  await request.getByRole('button').first().click();
+  const node = (key: string): Locator => request.locator(`[data-testid="data-node"][data-key="${key}"]`);
+  await expect(node('email')).toContainText('new@example.com');
+  expect(await panel.content()).not.toContain('changed-pass');
+  await node('password').getByRole('button', { name: 'Show hidden password' }).click();
+  await expect(node('password')).toContainText('changed-pass');
+});
+
 for (const [id, reason] of [['big', 'it is larger than 100 KB'], ['stream', 'it is a continuous stream'], ['image', 'it is a file or image']] as const) {
   test(`${id}: the expanded response shows "Body not captured" with the matching reason`, async () => {
     const { page, panel } = await setup();

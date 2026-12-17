@@ -46,7 +46,7 @@ export function ProductCard() {
     const res = await fetch('/api/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer abc123' },
-      body: JSON.stringify({ email: 'a@b.co', password: 'hunter2' }),
+      body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))),
     });
     const data = await res.json();
     setMessage(`Hello ${data.user.name}`);
